@@ -1244,6 +1244,10 @@ operations:
       type:
       - string
       - 'null'
+  - name: download_presentation
+    value_type: object
+    required: false
+    description: Host-validated filename and media type for the downloaded artifact.
   result_fields:
   - result.artifact_handle
   - result.filename
@@ -1254,6 +1258,7 @@ operations:
   - result.drive_id
   - result.modified_at
   - result.web_url
+  - result.download_presentation
   error_codes:
   - invalid_payload
   - invalid_connection

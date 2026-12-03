@@ -66,9 +66,11 @@ def writer(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
 
     def write(_payload: Any, chunks: Any, **kwargs: Any) -> dict[str, Any]:
         assert kwargs["binding_key"] == "files_download_artifact"
+        assert kwargs["content_type"] == "application/octet-stream"
         body = b"".join(chunks)
         captured.append(body)
         return {
+            "artifact_id": "downloaded",
             "artifact_handle": "artifact:downloaded",
             "size_bytes": len(body),
             "sha256": hashlib.sha256(body).hexdigest(),
@@ -107,6 +109,41 @@ def test_download_streams_ranges_from_the_transfer_url_without_authorization(
     assert all("authorization" not in sent.headers for sent in transfers)
     assert all(call[3] is False for call in harness.calls if "tempauth" in call[1])
     _secrets_absent(response)
+
+
+@pytest.mark.parametrize(
+    "filename,mime_type,download_type",
+    [
+        ("output", "application/pdf", "application/pdf"),
+        ("output", "image/AVIF", "image/avif"),
+        ("note.html", "text/html", "text/html"),
+    ],
+)
+def test_download_returns_original_filename_and_declared_media_type(
+    writer: list[bytes],
+    filename: str,
+    mime_type: str,
+    download_type: str,
+) -> None:
+    content = b"sample bytes"
+    harness = _download_harness(content)
+    meta = drive_item("01FILE", filename, size=len(content))
+    meta["file"]["mimeType"] = mime_type
+    meta["@microsoft.graph.downloadUrl"] = DOWNLOAD_URL
+    harness.graph.on("GET", f"{APP_BASE}/items/01FILE", (200, meta))
+
+    result = _ok(harness.run("download_file", {"item_id": "01FILE"}, connection=APP_CONNECTION))
+
+    assert writer == [content]
+    assert result["mime_type"] == mime_type
+    assert result["download_presentation"] == {
+        "artifact_id": "downloaded",
+        "binding_key": "files_download_artifact",
+        "filename": filename,
+        "content_type": download_type,
+        "size_bytes": len(content),
+        "sha256": hashlib.sha256(content).hexdigest(),
+    }
 
 
 def test_download_refuses_a_transfer_host_outside_the_egress_list(writer: list[bytes]) -> None:

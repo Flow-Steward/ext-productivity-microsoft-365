@@ -4,7 +4,7 @@ lifecycle:
   data_migrations: []
 extension_id: flowsteward.microsoft-365
 kind: notification_provider
-version: 0.2.7
+version: 0.2.8
 display_name: Microsoft 365
 description: Outlook mail and calendar, OneDrive / SharePoint files, Excel workbooks and Microsoft Teams
   for project workflows through Microsoft Graph, plus Flow Steward notifications by Outlook email or in
@@ -269,7 +269,7 @@ runtime:
   contract_version: extension_host_v2
   # 0.2.7: the trigger page's query runs with the chosen mail connection (ADR 0067).
   compatibility:
-    platform_min: 1.7.0
+    platform_min: 1.12.0
   extension_contract_v2:
     oauth_providers:
     - provider_id: m365_oauth
@@ -365,6 +365,8 @@ artifact_policies:
     max_size_bytes: 209715200
     max_size_env: FS_EXTENSION_ARTIFACT_MAX_BYTES
     retention_class: run_window
+    presentation:
+      claim_output: download_presentation
 - operation_id: upload_file
   inputs:
   - kind: artifact
