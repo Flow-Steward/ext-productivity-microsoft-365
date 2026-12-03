@@ -131,7 +131,7 @@ def input_artifact(payload: dict[str, Any], handle: str) -> InputArtifact:
             or max_size <= 0
             or size > max_size
             or not isinstance(mime_type, str)
-            or not _MIME.match(mime_type)
+            or not _MIME.fullmatch(mime_type)
             or not scope_matches(payload, descriptor)
         ):
             raise ArtifactAccessError("invalid input grant")

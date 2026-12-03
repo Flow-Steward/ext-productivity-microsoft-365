@@ -381,6 +381,19 @@ def test_missing_destination_folder_is_folder_not_found(artifact_source) -> None
     assert response["definitely_no_external_effect"] is True
 
 
+@pytest.mark.parametrize("mime_type", ["application/pdf;version=1", "application/pdf trailing"])
+def test_upload_rejects_malformed_input_media_type_before_transport(mime_type: str) -> None:
+    harness = Harness()
+    response = harness.run(
+        "upload_file",
+        {"artifact_handle": "artifact:cmr-scan", "filename": "cmr.pdf"},
+        connection=APP_CONNECTION,
+        artifacts=upload_artifacts(42, mime_type=mime_type),
+    )
+    assert response["error_code"] == "artifact_input_unavailable"
+    assert harness.transports == []
+
+
 def test_upload_without_artifact_grant_fails_before_any_token() -> None:
     harness = Harness()
     response = harness.run(
