@@ -769,6 +769,7 @@ actions:
   - drive_id
   - modified_at
   - web_url
+  - download_presentation
   error_codes:
   - invalid_payload
   - invalid_connection

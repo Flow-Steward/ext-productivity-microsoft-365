@@ -52,7 +52,8 @@ GRANT_CONTENT_TYPE = "application/octet-stream"
 CONFLICT_BEHAVIORS = ("fail", "rename", "replace")
 CONFIRM_ATTEMPTS = 3
 CONFIRM_INTERVAL_SECONDS = 2.0
-_MIME = re.compile(r"^[A-Za-z0-9!#$&^_.+-]{1,127}/[A-Za-z0-9!#$&^_.+-]{1,127}$")
+_MEDIA_TYPE_NAME = r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}"
+_MIME = re.compile(rf"{_MEDIA_TYPE_NAME}/{_MEDIA_TYPE_NAME}", re.ASCII)
 _OUTPUT_UNAVAILABLE = "The approved artifact output is unavailable"
 _INPUT_UNAVAILABLE = "The approved input artifact is unavailable"
 
@@ -182,7 +183,7 @@ def download_file(
         raise M365Error("provider_unavailable", "Microsoft Graph returned no download location")
     filename = safe_filename(projected["name"])
     mime_type = projected["mime_type"] or GRANT_CONTENT_TYPE
-    if not _MIME.match(mime_type):
+    if not _MIME.fullmatch(mime_type):
         mime_type = GRANT_CONTENT_TYPE
     state: dict[str, Any] = {"size": 0, "error": None}
     progress = transfer_progress("Downloading", filename, total_bytes=size)
@@ -209,7 +210,7 @@ def download_file(
         or (sha256 is not None and not isinstance(sha256, str))
     ):
         raise M365Error("artifact_output_unavailable", _OUTPUT_UNAVAILABLE)
-    return {
+    result = {
         "artifact_handle": handle.strip(),
         "filename": filename,
         "mime_type": mime_type,
@@ -220,6 +221,21 @@ def download_file(
         "modified_at": projected["modified_at"],
         "web_url": projected["web_url"],
     }
+    artifact_id = written.get("artifact_id")
+    if artifact_id and sha256:
+        descriptor = find_artifact_descriptor(
+            payload, binding_key=DOWNLOAD_BINDING_KEY, role="output"
+        )
+        accepts_media_type = descriptor.get("presentation_accepts_media_type") is True
+        result["download_presentation"] = {
+            "artifact_id": artifact_id,
+            "binding_key": DOWNLOAD_BINDING_KEY,
+            "filename": filename,
+            "content_type": mime_type.lower() if accepts_media_type else GRANT_CONTENT_TYPE,
+            "size_bytes": written_size,
+            "sha256": sha256,
+        }
+    return result
 
 
 def _ranged_download(

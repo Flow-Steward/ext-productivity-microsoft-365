@@ -33,6 +33,8 @@ artifact_policies:
     max_size_bytes: 209715200
     max_size_env: FS_EXTENSION_ARTIFACT_MAX_BYTES
     retention_class: run_window
+    presentation:
+      claim_output: download_presentation
 - operation_id: upload_file
   inputs:
   - kind: artifact
