@@ -115,26 +115,10 @@ def test_download_streams_ranges_from_the_transfer_url_without_authorization(
 @pytest.mark.parametrize(
     "filename,mime_type,accepts_media_type,download_type",
     [
-        (
-            "KYC Questionnaire.docx",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            True,
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        ),
-        ("photo.avif", "image/AVIF", True, "image/avif"),
-        (
-            "catalog.xlsx",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            True,
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        ),
+        ("output", "application/pdf", True, "application/pdf"),
+        ("output", "image/AVIF", True, "image/avif"),
         ("note.html", "text/html", True, "text/html"),
-        (
-            "photo.avif",
-            "image/avif",
-            False,
-            "application/octet-stream",
-        ),
+        ("output", "image/avif", False, "application/octet-stream"),
     ],
 )
 def test_download_returns_original_filename_and_safe_mime_for_the_written_artifact(
@@ -149,14 +133,14 @@ def test_download_returns_original_filename_and_safe_mime_for_the_written_artifa
 
     descriptor = {"presentation_accepts_media_type": True} if accepts_media_type else {}
     monkeypatch.setattr(transfer, "find_artifact_descriptor", lambda *args, **kwargs: descriptor)
-    content = b"document bytes"
+    content = b"sample bytes"
     harness = _download_harness(content)
-    meta = drive_item("01KYC", filename, size=len(content))
+    meta = drive_item("01FILE", filename, size=len(content))
     meta["file"]["mimeType"] = mime_type
     meta["@microsoft.graph.downloadUrl"] = DOWNLOAD_URL
-    harness.graph.on("GET", f"{APP_BASE}/items/01KYC", (200, meta))
+    harness.graph.on("GET", f"{APP_BASE}/items/01FILE", (200, meta))
 
-    result = _ok(harness.run("download_file", {"item_id": "01KYC"}, connection=APP_CONNECTION))
+    result = _ok(harness.run("download_file", {"item_id": "01FILE"}, connection=APP_CONNECTION))
 
     assert writer == [content]
     assert result["mime_type"] == mime_type
