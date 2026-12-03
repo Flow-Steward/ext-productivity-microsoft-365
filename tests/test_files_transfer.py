@@ -123,10 +123,10 @@ def test_download_streams_ranges_from_the_transfer_url_without_authorization(
         ),
         ("photo.avif", "image/AVIF", True, "image/avif"),
         (
-            "catalog.pack",
-            "application/vnd.fixture.part-model+zip",
+            "catalog.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             True,
-            "application/vnd.fixture.part-model+zip",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         ),
         ("note.html", "text/html", True, "text/html"),
         (
