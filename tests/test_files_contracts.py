@@ -93,3 +93,10 @@ def test_artifact_policies_use_the_transfer_binding_keys() -> None:
     assert policies["download_file"]["outputs"][0]["binding_key"] == DOWNLOAD_BINDING_KEY
     assert policies["upload_file"]["inputs"][0]["binding_key"] == UPLOAD_BINDING_KEY
     assert policies["upload_file"]["inputs"][0]["from_input"] == "artifact_handle"
+
+
+def test_download_metadata_requires_the_host_contract_that_supports_it() -> None:
+    manifest_path = PARTS.parents[2] / "extension.yaml"
+    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+    minimum = manifest["runtime"]["compatibility"]["platform_min"]
+    assert tuple(map(int, minimum.split("."))) >= (1, 12, 0)

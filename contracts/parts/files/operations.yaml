@@ -128,7 +128,8 @@
     - {name: drive_id, value_type: text, schema: {type: [string, "null"]}}
     - {name: modified_at, value_type: text, schema: {type: [string, "null"]}}
     - {name: web_url, value_type: text, schema: {type: [string, "null"]}}
-  result_fields: [result.artifact_handle, result.filename, result.mime_type, result.size, result.sha256, result.item_id, result.drive_id, result.modified_at, result.web_url]
+    - {name: download_presentation, value_type: object, required: false, description: Host-validated filename and media type for the downloaded artifact.}
+  result_fields: [result.artifact_handle, result.filename, result.mime_type, result.size, result.sha256, result.item_id, result.drive_id, result.modified_at, result.web_url, result.download_presentation]
   error_codes: [invalid_payload, invalid_connection, authorization_required, permission_denied, invalid_client, client_secret_expired, tenant_not_multitenant, site_not_found, item_not_found, file_too_large, artifact_output_unavailable, egress_host_not_allowed, rate_limited, provider_unavailable, network_failure, response_too_large, internal_error]
 - operation_id: upload_file
   display_name: Upload file to OneDrive / SharePoint

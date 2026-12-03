@@ -66,9 +66,11 @@ def writer(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
 
     def write(_payload: Any, chunks: Any, **kwargs: Any) -> dict[str, Any]:
         assert kwargs["binding_key"] == "files_download_artifact"
+        assert kwargs["content_type"] == "application/octet-stream"
         body = b"".join(chunks)
         captured.append(body)
         return {
+            "artifact_id": "downloaded",
             "artifact_handle": "artifact:downloaded",
             "size_bytes": len(body),
             "sha256": hashlib.sha256(body).hexdigest(),
@@ -107,6 +109,41 @@ def test_download_streams_ranges_from_the_transfer_url_without_authorization(
     assert all("authorization" not in sent.headers for sent in transfers)
     assert all(call[3] is False for call in harness.calls if "tempauth" in call[1])
     _secrets_absent(response)
+
+
+@pytest.mark.parametrize(
+    "filename,mime_type,download_type",
+    [
+        ("output", "application/pdf", "application/pdf"),
+        ("output", "image/AVIF", "image/avif"),
+        ("note.html", "text/html", "text/html"),
+    ],
+)
+def test_download_returns_original_filename_and_declared_media_type(
+    writer: list[bytes],
+    filename: str,
+    mime_type: str,
+    download_type: str,
+) -> None:
+    content = b"sample bytes"
+    harness = _download_harness(content)
+    meta = drive_item("01FILE", filename, size=len(content))
+    meta["file"]["mimeType"] = mime_type
+    meta["@microsoft.graph.downloadUrl"] = DOWNLOAD_URL
+    harness.graph.on("GET", f"{APP_BASE}/items/01FILE", (200, meta))
+
+    result = _ok(harness.run("download_file", {"item_id": "01FILE"}, connection=APP_CONNECTION))
+
+    assert writer == [content]
+    assert result["mime_type"] == mime_type
+    assert result["download_presentation"] == {
+        "artifact_id": "downloaded",
+        "binding_key": "files_download_artifact",
+        "filename": filename,
+        "content_type": download_type,
+        "size_bytes": len(content),
+        "sha256": hashlib.sha256(content).hexdigest(),
+    }
 
 
 def test_download_refuses_a_transfer_host_outside_the_egress_list(writer: list[bytes]) -> None:
@@ -318,6 +355,22 @@ def test_missing_destination_folder_is_folder_not_found(artifact_source) -> None
     response = _upload(harness, content)
     assert response["error_code"] == "folder_not_found"
     assert response["definitely_no_external_effect"] is True
+
+
+@pytest.mark.parametrize(
+    "mime_type", ["application/pdf;version=1", "application/pdf trailing", "application/pdf\n"]
+)
+def test_upload_rejects_malformed_input_media_type_before_transport(mime_type: str) -> None:
+    harness = Harness()
+    artifacts = upload_artifacts(42, mime_type=mime_type)
+    response = harness.run(
+        "upload_file",
+        {"artifact_handle": artifacts["inputs"][0]["artifact_handle"], "filename": "document.pdf"},
+        connection=APP_CONNECTION,
+        artifacts=artifacts,
+    )
+    assert response["error_code"] == "artifact_input_unavailable"
+    assert harness.transports == []
 
 
 def test_upload_without_artifact_grant_fails_before_any_token() -> None:

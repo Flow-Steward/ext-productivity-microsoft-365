@@ -108,7 +108,8 @@ def test_the_page_picks_a_mail_connection_and_wires_load_and_save() -> None:
     manifest = _yaml("extension.yaml")
     assert manifest["query_manifest"] == "ui/queries/queries.yaml"
     # Core accepts a query that runs with a connection only from host contract 1.7.0 on.
-    assert manifest["runtime"]["compatibility"]["platform_min"] == "1.7.0"
+    minimum = manifest["runtime"]["compatibility"]["platform_min"]
+    assert tuple(map(int, minimum.split("."))) >= (1, 7, 0)
     assert "pages/mail-trigger.yaml" in [
         page["ref"] for page in _yaml("ui/ui_manifest.yaml")["pages"]
     ]

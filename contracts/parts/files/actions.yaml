@@ -38,7 +38,7 @@
   mutates_platform: false
   workflow_visible: true
   parameters: [{name: connection_ref, type: connection_ref, required: true}, {name: item_id, type: string, required: false}, {name: item_path, type: string, required: false}]
-  result_fields: [artifact_handle, filename, mime_type, size, sha256, item_id, drive_id, modified_at, web_url]
+  result_fields: [artifact_handle, filename, mime_type, size, sha256, item_id, drive_id, modified_at, web_url, download_presentation]
   error_codes: [invalid_payload, invalid_connection, authorization_required, permission_denied, invalid_client, client_secret_expired, tenant_not_multitenant, site_not_found, item_not_found, file_too_large, artifact_output_unavailable, egress_host_not_allowed, rate_limited, provider_unavailable, network_failure, response_too_large, internal_error]
 - action_id: upload_file
   title: Upload file to OneDrive / SharePoint

@@ -52,7 +52,8 @@ GRANT_CONTENT_TYPE = "application/octet-stream"
 CONFLICT_BEHAVIORS = ("fail", "rename", "replace")
 CONFIRM_ATTEMPTS = 3
 CONFIRM_INTERVAL_SECONDS = 2.0
-_MIME = re.compile(r"^[A-Za-z0-9!#$&^_.+-]{1,127}/[A-Za-z0-9!#$&^_.+-]{1,127}$")
+_MEDIA_TYPE_NAME = r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}"
+_MIME = re.compile(rf"{_MEDIA_TYPE_NAME}/{_MEDIA_TYPE_NAME}", re.ASCII)
 _OUTPUT_UNAVAILABLE = "The approved artifact output is unavailable"
 _INPUT_UNAVAILABLE = "The approved input artifact is unavailable"
 
@@ -130,7 +131,7 @@ def input_artifact(payload: dict[str, Any], handle: str) -> InputArtifact:
             or max_size <= 0
             or size > max_size
             or not isinstance(mime_type, str)
-            or not _MIME.match(mime_type)
+            or not _MIME.fullmatch(mime_type)
             or not scope_matches(payload, descriptor)
         ):
             raise ArtifactAccessError("invalid input grant")
@@ -182,7 +183,7 @@ def download_file(
         raise M365Error("provider_unavailable", "Microsoft Graph returned no download location")
     filename = safe_filename(projected["name"])
     mime_type = projected["mime_type"] or GRANT_CONTENT_TYPE
-    if not _MIME.match(mime_type):
+    if not _MIME.fullmatch(mime_type):
         mime_type = GRANT_CONTENT_TYPE
     state: dict[str, Any] = {"size": 0, "error": None}
     progress = transfer_progress("Downloading", filename, total_bytes=size)
@@ -199,14 +200,20 @@ def download_file(
         raise M365Error("artifact_output_unavailable", _OUTPUT_UNAVAILABLE) from exc
     if isinstance(state["error"], M365Error):
         raise state["error"]
-    handle = written.get("artifact_handle") if isinstance(written, Mapping) else None
-    written_size = written.get("size_bytes") if isinstance(written, Mapping) else None
-    sha256 = written.get("sha256") if isinstance(written, Mapping) else None
+    if not isinstance(written, Mapping):
+        raise M365Error("artifact_output_unavailable", _OUTPUT_UNAVAILABLE)
+    handle = written.get("artifact_handle")
+    artifact_id = written.get("artifact_id")
+    written_size = written.get("size_bytes")
+    sha256 = written.get("sha256")
     if (
         not isinstance(handle, str)
         or not handle.strip()
+        or not isinstance(artifact_id, str)
+        or not artifact_id.strip()
         or written_size != state["size"]
-        or (sha256 is not None and not isinstance(sha256, str))
+        or not isinstance(sha256, str)
+        or not sha256
     ):
         raise M365Error("artifact_output_unavailable", _OUTPUT_UNAVAILABLE)
     return {
@@ -214,11 +221,19 @@ def download_file(
         "filename": filename,
         "mime_type": mime_type,
         "size": state["size"],
-        "sha256": sha256 or None,
+        "sha256": sha256,
         "item_id": projected["item_id"],
         "drive_id": projected["drive_id"] or target.drive_id or None,
         "modified_at": projected["modified_at"],
         "web_url": projected["web_url"],
+        "download_presentation": {
+            "artifact_id": artifact_id,
+            "binding_key": DOWNLOAD_BINDING_KEY,
+            "filename": filename,
+            "content_type": mime_type.lower(),
+            "size_bytes": written_size,
+            "sha256": sha256,
+        },
     }
 
 
