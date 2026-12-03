@@ -12,9 +12,8 @@ Logo: `icon.png` (the neutral Flow Steward package mark).
 
 ## Requirements
 
-- **Flow Steward Core 0.9.24 or later.** Older Core rejects this manifest: it needs
-  Core's crash-safe connection polls (new-mail trigger), notification targets per
-  connection type, the explicit system email sender, and delivery credentials and keys.
+- **Flow Steward Core 0.9.35 or later.** The Download File action requires
+  support for producer-declared attachment media types.
 - `flowsteward-extension-sdk` 0.4.0 (provided by the host).
 
 ## Two ways to connect

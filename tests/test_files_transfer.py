@@ -77,7 +77,6 @@ def writer(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
         }
 
     monkeypatch.setattr(transfer, "output_grant_limit", lambda _payload: 10_000_000)
-    monkeypatch.setattr(transfer, "find_artifact_descriptor", lambda *args, **kwargs: {})
     monkeypatch.setattr(transfer, "write_artifact_stream", write)
     return captured
 
@@ -113,26 +112,19 @@ def test_download_streams_ranges_from_the_transfer_url_without_authorization(
 
 
 @pytest.mark.parametrize(
-    "filename,mime_type,accepts_media_type,download_type",
+    "filename,mime_type,download_type",
     [
-        ("output", "application/pdf", True, "application/pdf"),
-        ("output", "image/AVIF", True, "image/avif"),
-        ("note.html", "text/html", True, "text/html"),
-        ("output", "image/avif", False, "application/octet-stream"),
+        ("output", "application/pdf", "application/pdf"),
+        ("output", "image/AVIF", "image/avif"),
+        ("note.html", "text/html", "text/html"),
     ],
 )
-def test_download_returns_original_filename_and_safe_mime_for_the_written_artifact(
+def test_download_returns_original_filename_and_declared_media_type(
     writer: list[bytes],
-    monkeypatch: pytest.MonkeyPatch,
     filename: str,
     mime_type: str,
-    accepts_media_type: bool,
     download_type: str,
 ) -> None:
-    from files import transfer
-
-    descriptor = {"presentation_accepts_media_type": True} if accepts_media_type else {}
-    monkeypatch.setattr(transfer, "find_artifact_descriptor", lambda *args, **kwargs: descriptor)
     content = b"sample bytes"
     harness = _download_harness(content)
     meta = drive_item("01FILE", filename, size=len(content))

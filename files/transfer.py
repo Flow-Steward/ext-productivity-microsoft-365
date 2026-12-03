@@ -200,42 +200,41 @@ def download_file(
         raise M365Error("artifact_output_unavailable", _OUTPUT_UNAVAILABLE) from exc
     if isinstance(state["error"], M365Error):
         raise state["error"]
-    handle = written.get("artifact_handle") if isinstance(written, Mapping) else None
-    written_size = written.get("size_bytes") if isinstance(written, Mapping) else None
-    sha256 = written.get("sha256") if isinstance(written, Mapping) else None
+    if not isinstance(written, Mapping):
+        raise M365Error("artifact_output_unavailable", _OUTPUT_UNAVAILABLE)
+    handle = written.get("artifact_handle")
+    artifact_id = written.get("artifact_id")
+    written_size = written.get("size_bytes")
+    sha256 = written.get("sha256")
     if (
         not isinstance(handle, str)
         or not handle.strip()
+        or not isinstance(artifact_id, str)
+        or not artifact_id.strip()
         or written_size != state["size"]
-        or (sha256 is not None and not isinstance(sha256, str))
+        or not isinstance(sha256, str)
+        or not sha256
     ):
         raise M365Error("artifact_output_unavailable", _OUTPUT_UNAVAILABLE)
-    result = {
+    return {
         "artifact_handle": handle.strip(),
         "filename": filename,
         "mime_type": mime_type,
         "size": state["size"],
-        "sha256": sha256 or None,
+        "sha256": sha256,
         "item_id": projected["item_id"],
         "drive_id": projected["drive_id"] or target.drive_id or None,
         "modified_at": projected["modified_at"],
         "web_url": projected["web_url"],
-    }
-    artifact_id = written.get("artifact_id")
-    if artifact_id and sha256:
-        descriptor = find_artifact_descriptor(
-            payload, binding_key=DOWNLOAD_BINDING_KEY, role="output"
-        )
-        accepts_media_type = descriptor.get("presentation_accepts_media_type") is True
-        result["download_presentation"] = {
+        "download_presentation": {
             "artifact_id": artifact_id,
             "binding_key": DOWNLOAD_BINDING_KEY,
             "filename": filename,
-            "content_type": mime_type.lower() if accepts_media_type else GRANT_CONTENT_TYPE,
+            "content_type": mime_type.lower(),
             "size_bytes": written_size,
             "sha256": sha256,
-        }
-    return result
+        },
+    }
 
 
 def _ranged_download(
